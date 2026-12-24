@@ -53,14 +53,30 @@ Registry. In Pull Requests wird nur gebaut. Der aufrufende Job braucht
 
 Versionen folgen [SemVer](https://semver.org/lang/de/): `feat` erhöht die
 Minor-, `fix` die Patch-Version, inkompatible Änderungen erhöhen die
-Major-Version. Ein Release entsteht bewusst von Hand auf einem geprüften Stand
-von `main`:
+Major-Version. Welches der beiden Verfahren gilt, steht in der README des Repos.
+
+**Automatisch**, wenn ein Release nur ein Image veröffentlicht: `release.yml`
+wertet nach dem Push auf `main` die Commits seit der letzten Version aus, taggt
+das bereits gebaute Image als `X.Y.Z` und `latest` und legt das Release an.
+
+```yaml
+release:
+  if: github.ref == 'refs/heads/main'
+  needs: image
+  permissions:
+    contents: write
+    packages: write
+  uses: fs05ev/.github/.github/workflows/release.yml@v1.1.0
+  with:
+    image: ghcr.io/<organisation>/<name>
+```
+
+**Von Hand**, wenn ein Release direkt in Produktion wirkt oder auf Geräten
+installiert wird:
 
 ```bash
 gh release create v1.2.3 --generate-notes
 ```
-
-Was ein Release auslöst, steht in der README des jeweiligen Repos.
 
 ## Abhängigkeiten
 
