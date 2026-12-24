@@ -1,0 +1,16 @@
+name: Aufgabe
+description: Neue Funktion oder Verbesserung
+labels: [enhancement]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Ziel
+      description: Welches Problem soll gelöst werden?
+    validations:
+      required: true
+  - type: textarea
+    id: criteria
+    attributes:
+      label: Fertig, wenn
+      placeholder: "- [ ] ..."

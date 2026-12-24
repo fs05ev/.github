@@ -1,0 +1,25 @@
+name: Fehler
+description: Etwas funktioniert nicht wie erwartet
+labels: [bug]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Was passiert?
+      description: Beschreibe auch, was du stattdessen erwartet hast.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Schritte zum Nachstellen
+      placeholder: |
+        1. Seite öffnen
+        2. Auf Speichern klicken
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Umgebung und Logs
+      description: Version, Browser und Fehlermeldungen. Keine Zugangsdaten oder personenbezogenen Daten einfügen.

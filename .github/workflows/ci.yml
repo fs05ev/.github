@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Lint workflows
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: 1.7.12
+        run: |
+          archive="actionlint_${VERSION}_linux_amd64.tar.gz"
+          checksums="actionlint_${VERSION}_checksums.txt"
+          cd "$RUNNER_TEMP"
+          gh release download "v${VERSION}" --repo rhysd/actionlint --pattern "$archive" --pattern "$checksums"
+          grep " ${archive}\$" "$checksums" | sha256sum --check --strict
+          tar -xzf "$archive" actionlint
+          cd "$GITHUB_WORKSPACE"
+          "$RUNNER_TEMP/actionlint" -color
+
+      - name: Check format
+        run: npx --yes prettier@3.10.3 --check .
+
+  title:
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/pr-title.yml

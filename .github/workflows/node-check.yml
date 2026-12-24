@@ -1,0 +1,79 @@
+name: Node Check
+
+on:
+  workflow_call:
+    inputs:
+      node-version-file:
+        description: File that pins the Node.js version
+        type: string
+        default: .nvmrc
+      timeout-minutes:
+        type: number
+        default: 15
+    secrets:
+      FONTAWESOME_NPM_TOKEN:
+        description: Token for the private Font Awesome registry
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Format, lint, types, tests, build
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+    env:
+      # Yarn resolves registry tokens on every call, not just on install
+      FONTAWESOME_NPM_TOKEN: ${{ secrets.FONTAWESOME_NPM_TOKEN }}
+      NEXT_TELEMETRY_DISABLED: "1"
+      COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Detect scripts
+        id: scripts
+        run: echo "names=$(jq -c '.scripts // {} | keys' package.json)" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: ${{ inputs.node-version-file }}
+          # Would call the global Yarn 1 before Corepack is enabled
+          package-manager-cache: false
+
+      - name: Enable Corepack
+        # Not bundled with Node.js since v25
+        run: npm install -g corepack@0.37.0 && corepack enable
+
+      - name: Cache Yarn
+        uses: actions/cache@v6
+        with:
+          path: ~/.yarn/berry/cache
+          key: yarn-${{ runner.os }}-${{ hashFiles('yarn.lock') }}
+          restore-keys: yarn-${{ runner.os }}-
+
+      - name: Install dependencies
+        id: install
+        run: yarn install --immutable
+
+      - name: Check format
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && contains(fromJSON(steps.scripts.outputs.names), 'format:check') }}
+        run: yarn format:check
+
+      - name: Lint
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && contains(fromJSON(steps.scripts.outputs.names), 'lint') }}
+        run: yarn lint
+
+      - name: Check types
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && contains(fromJSON(steps.scripts.outputs.names), 'check-types') }}
+        run: yarn check-types
+
+      - name: Test
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && contains(fromJSON(steps.scripts.outputs.names), 'test') }}
+        run: yarn test
+
+      - name: Build
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && contains(fromJSON(steps.scripts.outputs.names), 'build') }}
+        run: yarn build
